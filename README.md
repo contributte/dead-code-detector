@@ -18,7 +18,7 @@
 Website 🚀 <a href="https://contributte.org">contributte.org</a> | Contact 👨🏻‍💻 <a href="https://f3l1x.io">f3l1x.io</a> | Twitter 🐦 <a href="https://twitter.com/contributte">@contributte</a>
 </p>
 
-Extension for [shipmonk/dead-code-detector](https://github.com/shipmonk-rnd/dead-code-detector) (PHPStan) that teaches it about magic calls made by Contributte and Nette libraries, so their members are not reported as dead code.
+Extension for [shipmonk/dead-code-detector](https://github.com/shipmonk-rnd/dead-code-detector) that teaches it about magic calls made by Contributte libraries, so their members are not reported as dead code.
 
 ## Versions
 
