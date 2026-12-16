@@ -1,0 +1,4 @@
+services:
+	split:
+		tags:
+			- contributte.messenger.handler

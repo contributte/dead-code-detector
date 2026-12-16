@@ -1,12 +1,13 @@
 {
   "name": "contributte/dead-code-detector",
-  "description": "Contributte support for shipmonk/dead-code-detector PHPStan extension (Apitte, Contributte DI, Forms Wizard).",
+  "description": "Contributte support for shipmonk/dead-code-detector PHPStan extension (Apitte, Contributte DI, Forms Wizard, Messenger).",
   "keywords": [
     "phpstan",
     "dead code",
     "unused code",
     "apitte",
     "forms-wizard",
+    "messenger",
     "nette",
     "contributte"
   ],

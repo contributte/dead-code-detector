@@ -1,0 +1,6 @@
+services:
+	tagged:
+		create: Tests\Fixtures\MessengerDisabled\TaggedHandler
+		tags:
+			contributte.messenger.handler:
+				method: handle

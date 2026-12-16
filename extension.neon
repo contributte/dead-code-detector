@@ -6,6 +6,8 @@ parameters:
 			enabled: null
 		formsWizard:
 			enabled: null
+		messenger:
+			enabled: null
 
 parametersSchema:
 	contributteDeadCode: structure([
@@ -16,6 +18,9 @@ parametersSchema:
 			enabled: schema(bool(), nullable())
 		])
 		formsWizard: structure([
+			enabled: schema(bool(), nullable())
+		])
+		messenger: structure([
 			enabled: schema(bool(), nullable())
 		])
 	])
@@ -43,3 +48,11 @@ services:
 			- shipmonk.deadCode.memberUsageProvider
 		arguments:
 			enabled: %contributteDeadCode.formsWizard.enabled%
+
+	-
+		class: Contributte\DeadCodeDetector\Provider\MessengerUsageProvider
+		tags:
+			- shipmonk.deadCode.memberUsageProvider
+		arguments:
+			enabled: %contributteDeadCode.messenger.enabled%
+			containerNeonPaths: %shipmonkDeadCode.usageProviders.nette.containerNeonPaths%

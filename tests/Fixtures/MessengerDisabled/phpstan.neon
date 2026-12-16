@@ -1,0 +1,13 @@
+includes:
+	- ../base.neon
+
+parameters:
+	tmpDir: ../../tmp/phpstan/MessengerDisabled
+	contributteDeadCode:
+		messenger:
+			enabled: false
+	shipmonkDeadCode:
+		usageProviders:
+			nette:
+				containerNeonPaths:
+					- %currentWorkingDirectory%/tests/Fixtures/MessengerDisabled/services.neon

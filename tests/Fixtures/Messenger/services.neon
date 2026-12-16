@@ -1,0 +1,37 @@
+services:
+	tagged:
+		class: Tests\Fixtures\Messenger\TaggedHandler
+		tags:
+			contributte.messenger.handler:
+				method: process
+	default:
+		create: Tests\Fixtures\Messenger\DefaultHandler
+		tags:
+			- contributte.messenger.handler
+	multiple:
+		class: Tests\Fixtures\Messenger\MultipleHandler
+		tags:
+			contributte.messenger.handler:
+				- method: first
+				- method: second
+	inherited:
+		create: Tests\Fixtures\Messenger\InheritedHandler
+		tags:
+			- contributte.messenger.handler
+	implementation:
+		type: Tests\Fixtures\Messenger\HandlerInterface
+		create: Tests\Fixtures\Messenger\ImplementationHandler
+		tags:
+			- contributte.messenger.handler
+	factoryMethod:
+		type: Tests\Fixtures\Messenger\FactoryMethodHandlerInterface
+		create: @handlerFactory::create()
+		tags:
+			- contributte.messenger.handler
+	split: Tests\Fixtures\Messenger\SplitHandler
+
+decorator:
+	Tests\Fixtures\Messenger\DecoratedHandler:
+		tags:
+			contributte.messenger.handler:
+				method: handle

@@ -66,6 +66,11 @@ Classes are matched by the resource namespace and its `excludes`. The `paths` ar
 
 - Step factory methods `createStep<N>()` of [`Wizard`](https://github.com/contributte/forms-wizard) subclasses, called by `Wizard::createComponent()` for the `step<N>` components.
 
+### Messenger
+
+- Methods called by services tagged `contributte.messenger.handler` in Nette DI configuration, in the `services` or the `decorator` section. The tag's `method` option selects the handler method; it defaults to `__invoke`.
+- Handlers registered by the `#[AsMessageHandler]` attribute are covered by the Symfony provider of the dead code detector.
+
 ## Configuration
 
 Each provider is enabled automatically when its library is installed. You can enable or disable providers explicitly.
@@ -79,9 +84,11 @@ parameters:
 			enabled: false
 		formsWizard:
 			enabled: true
+		messenger:
+			enabled: true
 ```
 
-Apitte and Contributte DI providers read the Nette DI container configuration from the same option as the built-in Nette provider of the dead code detector.
+Apitte, Contributte DI, and Messenger providers read the Nette DI container configuration from the same option as the built-in Nette provider of the dead code detector.
 
 ```neon
 parameters:
