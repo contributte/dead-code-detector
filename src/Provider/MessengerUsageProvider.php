@@ -151,6 +151,18 @@ final readonly class MessengerUsageProvider implements ActivatableUsageProvider
 	private static function normalizeService(mixed $service): ?array
 	{
 		if (is_array($service)) {
+			// `factory` is an alias of `create`, the last one wins when definitions are merged
+			if (isset($service['factory'])) {
+				$service['create'] ??= $service['factory'];
+				unset($service['factory']);
+			}
+
+			// `class` without `type` is an alias of `create`, or of `type` when the service is created by something else
+			if (isset($service['class']) && !isset($service['type']) && !isset($service['imported'])) {
+				$service[isset($service['create']) ? 'type' : 'create'] = $service['class'];
+				unset($service['class']);
+			}
+
 			return $service;
 		}
 
@@ -173,14 +185,14 @@ final readonly class MessengerUsageProvider implements ActivatableUsageProvider
 
 	/**
 	 * Resolves the class of the service and whether its subtypes have to be considered.
-	 * `create` (or legacy `factory`) is the instantiated class, `type` and `class` are only declared types next to it.
+	 * `create` is the instantiated class, `type` and `class` are only declared types next to it.
 	 *
 	 * @param array<mixed> $service
 	 * @return array{string, bool}|null
 	 */
 	private static function resolveServiceClass(array $service): ?array
 	{
-		$factory = $service['create'] ?? $service['factory'] ?? null;
+		$factory = $service['create'] ?? null;
 
 		if ($factory === null) {
 			$className = NeonHelper::resolveClassName($service['class'] ?? $service['type'] ?? null);
