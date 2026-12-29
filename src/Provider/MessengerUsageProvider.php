@@ -5,10 +5,13 @@ namespace Contributte\DeadCodeDetector\Provider;
 use Composer\InstalledVersions;
 use Contributte\DeadCodeDetector\Utils\NeonHelper;
 use Nette\Neon\Entity;
+use Nette\Neon\Neon;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\TypeCombinator;
 use ShipMonk\PHPStan\DeadCode\Graph\ClassMemberUsage;
 use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodRef;
 use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodUsage;
@@ -17,9 +20,13 @@ use ShipMonk\PHPStan\DeadCode\Provider\ActivatableUsageProvider;
 use ShipMonk\PHPStan\DeadCode\Provider\VirtualUsageData;
 use function array_is_list;
 use function array_merge;
+use function array_shift;
+use function explode;
 use function is_array;
 use function is_int;
 use function is_string;
+use function preg_match;
+use function str_contains;
 use function strtolower;
 
 /**
@@ -36,6 +43,8 @@ final readonly class MessengerUsageProvider implements ActivatableUsageProvider
 	 * Handler methods indexed by class name and lowercased method name.
 	 * The value tells whether the method is called on subtypes of the class too,
 	 * as the actual service class is not known (decorator, or a type with a factory).
+	 * A service known only by its factory method is indexed by the call, e.g. `App\Factory::create`,
+	 * its class is the return type of the method.
 	 *
 	 * @var array<string, array<string, bool>>
 	 */
@@ -108,7 +117,7 @@ final readonly class MessengerUsageProvider implements ActivatableUsageProvider
 				continue;
 			}
 
-			$resolved = self::resolveServiceClass($service);
+			$resolved = self::resolveServiceClass($service, $services);
 			if ($resolved !== null) {
 				$handlerMethods = self::addHandlerMethods($handlerMethods, $resolved[0], $methodNames, $resolved[1]);
 			}
@@ -142,7 +151,10 @@ final readonly class MessengerUsageProvider implements ActivatableUsageProvider
 			return [];
 		}
 
-		return $this->getHandlerUsages($node->getClassReflection());
+		return [
+			...$this->getHandlerUsages($node->getClassReflection()),
+			...$this->getFactoryHandlerUsages($node->getClassReflection(), $scope),
+		];
 	}
 
 	/**
@@ -188,9 +200,10 @@ final readonly class MessengerUsageProvider implements ActivatableUsageProvider
 	 * `create` is the instantiated class, `type` and `class` are only declared types next to it.
 	 *
 	 * @param array<mixed> $service
+	 * @param array<array<mixed>> $services named services, which may be referenced by the factory
 	 * @return array{string, bool}|null
 	 */
-	private static function resolveServiceClass(array $service): ?array
+	private static function resolveServiceClass(array $service, array $services): ?array
 	{
 		$factory = $service['create'] ?? null;
 
@@ -205,10 +218,64 @@ final readonly class MessengerUsageProvider implements ActivatableUsageProvider
 			return [$className, false];
 		}
 
-		// created by a factory method, only the declared type is known
-		$className = NeonHelper::resolveClassName($service['type'] ?? $service['class'] ?? null);
+		// created by a factory method, only the declared type or the return type of the method is known
+		$className = NeonHelper::resolveClassName($service['type'] ?? $service['class'] ?? null)
+			?? self::resolveFactoryCall($factory, $services);
 
 		return $className === null ? null : [$className, true];
+	}
+
+	/**
+	 * Resolves a factory to the called class followed by the called methods, e.g. `App\Factory::create`.
+	 * Supports static methods, methods of referenced services (`@name::create`, `@App\Factory::create`) and chained calls.
+	 *
+	 * @param array<array<mixed>> $services
+	 */
+	private static function resolveFactoryCall(mixed $factory, array $services): ?string
+	{
+		if ($factory instanceof Entity && $factory->value === Neon::Chain) {
+			$links = $factory->attributes;
+			$call = self::resolveFactoryCall(array_shift($links), $services);
+
+			foreach ($links as $link) {
+				$method = $link instanceof Entity ? $link->value : $link;
+				if ($call === null || !is_string($method) || preg_match('~^::\w+$~', $method) !== 1) {
+					return null;
+				}
+
+				$call .= $method;
+			}
+
+			return $call;
+		}
+
+		$className = NeonHelper::resolveClassName($factory);
+		if ($className !== null) {
+			return $className;
+		}
+
+		$value = $factory instanceof Entity ? $factory->value : $factory;
+		if (!is_string($value) || preg_match('~^(@?)([\w\\\\.]+)(::\w+)?$~', $value, $matches) !== 1) {
+			return null;
+		}
+
+		[, $reference, $name] = $matches;
+		$method = $matches[3] ?? '';
+
+		if ($reference === '' || str_contains($name, '\\')) {
+			$className = NeonHelper::resolveClassName($name);
+		} elseif (isset($services[$name])) {
+			$service = $services[$name];
+			unset($services[$name]); // prevents infinite recursion
+
+			// generated factory implements the interface, `create` is the class of its product
+			$className = NeonHelper::resolveClassName($service['implement'] ?? null)
+				?? self::resolveServiceClass($service, $services)[0] ?? null;
+		} else {
+			$className = null;
+		}
+
+		return $className === null ? null : $className . $method;
 	}
 
 	/**
@@ -288,18 +355,70 @@ final readonly class MessengerUsageProvider implements ActivatableUsageProvider
 				}
 
 				$method = $nativeReflection->getMethod($methodName);
-				$usages[] = new ClassMethodUsage(
-					UsageOrigin::createVirtual($this, VirtualUsageData::withNote('Message handler called by contributte/messenger')),
-					new ClassMethodRef(
-						$method->getDeclaringClass()->getName(),
-						$method->getName(),
-						possibleDescendant: false,
-					),
-				);
+				$usages[] = $this->createHandlerUsage($method->getDeclaringClass()->getName(), $method->getName(), false);
 			}
 		}
 
 		return $usages;
+	}
+
+	/**
+	 * Marks handler methods of services created by a factory method of the class as used.
+	 * Usages belong to the factory, so they are refreshed in the result cache when its return type changes.
+	 *
+	 * @return list<ClassMethodUsage>
+	 */
+	private function getFactoryHandlerUsages(ClassReflection $classReflection, Scope $scope): array
+	{
+		$className = strtolower($classReflection->getName());
+		$usages = [];
+
+		foreach ($this->handlerMethods as $factoryCall => $methods) {
+			$factoryMethods = explode('::', $factoryCall);
+			$factoryClass = array_shift($factoryMethods);
+
+			if ($factoryMethods === [] || strtolower($factoryClass) !== $className) {
+				continue;
+			}
+
+			$type = new ObjectType($classReflection->getName());
+
+			foreach ($factoryMethods as $factoryMethod) {
+				if (!$type->hasMethod($factoryMethod)->yes()) {
+					continue 2;
+				}
+
+				$returnTypes = [];
+
+				foreach ($type->getMethod($factoryMethod, $scope)->getVariants() as $variant) {
+					$returnTypes[] = $variant->getReturnType();
+				}
+
+				$type = TypeCombinator::removeNull(TypeCombinator::union(...$returnTypes));
+			}
+
+			foreach ($type->getObjectClassReflections() as $handlerReflection) {
+				foreach ($methods as $methodName => $includeSubtypes) {
+					if ($handlerReflection->hasNativeMethod($methodName)) {
+						$usages[] = $this->createHandlerUsage(
+							$handlerReflection->getName(),
+							$handlerReflection->getNativeMethod($methodName)->getName(),
+							$includeSubtypes && !$handlerReflection->isFinal(),
+						);
+					}
+				}
+			}
+		}
+
+		return $usages;
+	}
+
+	private function createHandlerUsage(string $className, string $methodName, bool $possibleDescendant): ClassMethodUsage
+	{
+		return new ClassMethodUsage(
+			UsageOrigin::createVirtual($this, VirtualUsageData::withNote('Message handler called by contributte/messenger')),
+			new ClassMethodRef($className, $methodName, $possibleDescendant),
+		);
 	}
 
 }

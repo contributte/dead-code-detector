@@ -69,6 +69,7 @@ Classes are matched by the resource namespace and its `excludes`. The `paths` ar
 ### Messenger
 
 - Methods called by services tagged `contributte.messenger.handler` in Nette DI configuration, in the `services` or the `decorator` section. The tag's `method` option selects the handler method; it defaults to `__invoke`.
+- The class of a handler created by a factory method without a declared `type` is resolved from the return type of the method. The factory has to be in the analysed paths.
 - Handlers registered by the `#[AsMessageHandler]` attribute are covered by the Symfony provider of the dead code detector.
 
 ## Configuration

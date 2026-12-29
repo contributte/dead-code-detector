@@ -130,3 +130,126 @@ final class SecondDecoratedHandler implements DecoratedHandler
 	}
 
 }
+
+final class StaticFactoryHandler
+{
+
+	public function process(Message $message): void
+	{
+	}
+
+	public function unused(): void // error: Unused Tests\Fixtures\Messenger\StaticFactoryHandler::unused
+	{
+	}
+
+}
+
+final class NullableFactoryHandler
+{
+
+	public function process(Message $message): void
+	{
+	}
+
+	public function unused(): void // error: Unused Tests\Fixtures\Messenger\NullableFactoryHandler::unused
+	{
+	}
+
+}
+
+final class ChainedFactoryHandler
+{
+
+	public function process(Message $message): void
+	{
+	}
+
+	public function unused(): void // error: Unused Tests\Fixtures\Messenger\ChainedFactoryHandler::unused
+	{
+	}
+
+}
+
+interface ReturnedHandlerInterface
+{
+
+	public function process(Message $message): void;
+
+}
+
+final class ReturnedHandler implements ReturnedHandlerInterface
+{
+
+	public function process(Message $message): void
+	{
+	}
+
+	public function unused(): void // error: Unused Tests\Fixtures\Messenger\ReturnedHandler::unused
+	{
+	}
+
+}
+
+abstract class ParentFactoryHandler
+{
+
+	public function process(Message $message): void
+	{
+	}
+
+	public function unused(): void // error: Unused Tests\Fixtures\Messenger\ParentFactoryHandler::unused
+	{
+	}
+
+}
+
+final class ChildFactoryHandler extends ParentFactoryHandler
+{
+}
+
+final class NotReturnedHandler
+{
+
+	public function process(Message $message): void // error: Unused Tests\Fixtures\Messenger\NotReturnedHandler::process
+	{
+	}
+
+}
+
+/**
+ * @api factory methods called on services are not detected by the built-in Nette provider
+ */
+final class ReturnTypeFactory
+{
+
+	public static function createStatic(): StaticFactoryHandler
+	{
+		return new StaticFactoryHandler();
+	}
+
+	public function createNullable(): ?NullableFactoryHandler
+	{
+		return new NullableFactoryHandler();
+	}
+
+	public function createInterface(): ReturnedHandlerInterface
+	{
+		return new ReturnedHandler();
+	}
+
+	public function createInherited(): ChildFactoryHandler
+	{
+		return new ChildFactoryHandler();
+	}
+
+	public function self(): static
+	{
+		return $this;
+	}
+
+	public function createChained(): ChainedFactoryHandler
+	{
+		return new ChainedFactoryHandler();
+	}
+
+}

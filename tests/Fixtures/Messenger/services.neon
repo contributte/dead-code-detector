@@ -28,6 +28,42 @@ services:
 		create: @handlerFactory::create()
 		tags:
 			- contributte.messenger.handler
+	staticFactory:
+		create: Tests\Fixtures\Messenger\ReturnTypeFactory::createStatic
+		tags:
+			contributte.messenger.handler:
+				method: process
+	serviceFactory:
+		create: @returnTypeFactory::createNullable()
+		tags:
+			contributte.messenger.handler:
+				method: process
+	interfaceFactory:
+		create: @returnTypeFactory::createInterface()
+		tags:
+			contributte.messenger.handler:
+				method: process
+	inheritedFactory:
+		create: @returnTypeFactory::createInherited()
+		tags:
+			contributte.messenger.handler:
+				method: process
+	chainedFactory:
+		create: Tests\Fixtures\Messenger\ReturnTypeFactory()::self()::createChained()
+		tags:
+			contributte.messenger.handler:
+				method: process
+	missingFactoryMethod:
+		create: @returnTypeFactory::createMissing()
+		tags:
+			contributte.messenger.handler:
+				method: process
+	missingHandlerMethod:
+		create: @returnTypeFactory::createChained()
+		tags:
+			contributte.messenger.handler:
+				method: missing
+	returnTypeFactory: Tests\Fixtures\Messenger\ReturnTypeFactory
 	split: Tests\Fixtures\Messenger\SplitHandler
 
 decorator:

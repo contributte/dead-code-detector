@@ -239,6 +239,133 @@ $cases = [
 		],
 		['App\\HandlerInterface' => ['__invoke' => true]],
 	],
+	'create overridden by factory method without type in another file' => [
+		[
+			<<<'NEON'
+				services:
+					handler:
+						create: App\Handler
+						tags: [contributte.messenger.handler]
+				NEON,
+			<<<'NEON'
+				services:
+					handler:
+						factory: App\HandlerFactory::create
+				NEON,
+		],
+		['App\\HandlerFactory::create' => ['__invoke' => true]],
+	],
+	'class overridden by factory method without type in another file' => [
+		[
+			<<<'NEON'
+				services:
+					handler:
+						class: App\Handler
+						tags: [contributte.messenger.handler]
+				NEON,
+			<<<'NEON'
+				services:
+					handler:
+						factory: App\HandlerFactory::create
+				NEON,
+		],
+		['App\\HandlerFactory::create' => ['__invoke' => true]],
+	],
+	'static factory method with arguments' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: App\HandlerFactory::create(1)
+					tags: [contributte.messenger.handler]
+			NEON],
+		['App\\HandlerFactory::create' => ['__invoke' => true]],
+	],
+	'static factory method of class without namespace' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: HandlerFactory::create
+					tags: [contributte.messenger.handler]
+			NEON],
+		['HandlerFactory::create' => ['__invoke' => true]],
+	],
+	'factory method of service referenced by name' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: @factory::create()
+					tags: [contributte.messenger.handler]
+				factory: App\HandlerFactory
+			NEON],
+		['App\\HandlerFactory::create' => ['__invoke' => true]],
+	],
+	'factory method of service referenced by type' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: @App\HandlerFactory::create
+					tags: [contributte.messenger.handler]
+			NEON],
+		['App\\HandlerFactory::create' => ['__invoke' => true]],
+	],
+	'factory method of generated factory' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: @factory::create()
+					tags: [contributte.messenger.handler]
+				factory:
+					implement: App\HandlerFactoryInterface
+					create: App\Handler
+			NEON],
+		['App\\HandlerFactoryInterface::create' => ['__invoke' => true]],
+	],
+	'factory method of service created by factory method' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: @factory::create()
+					tags: [contributte.messenger.handler]
+				factory: App\Container::getFactory()
+			NEON],
+		['App\\Container::getFactory::create' => ['__invoke' => true]],
+	],
+	'chained factory methods' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: App\Container()::getFactory()::create()
+					tags: [contributte.messenger.handler]
+			NEON],
+		['App\\Container::getFactory::create' => ['__invoke' => true]],
+	],
+	'factory method of unknown service' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: @factory::create()
+					tags: [contributte.messenger.handler]
+			NEON],
+		[],
+	],
+	'chained factory methods of unknown service' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: @container::getFactory()::create()
+					tags: [contributte.messenger.handler]
+			NEON],
+		[],
+	],
+	'circular factory methods' => [
+		[<<<'NEON'
+			services:
+				handler:
+					create: @handler::create()
+					tags: [contributte.messenger.handler]
+			NEON],
+		[],
+	],
 	'factory preferred over type' => [
 		[<<<'NEON'
 			services:
