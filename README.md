@@ -22,9 +22,10 @@ Extension for [shipmonk/dead-code-detector](https://github.com/shipmonk-rnd/dead
 
 ## Versions
 
-| State       | Version       | Branch   | PHPStan | Dead Code Detector | PHP     |
-|-------------|---------------|----------|---------|--------------------|---------|
-| dev         | `dev-master`  | `master` | 2.1+    | 1.5+               | `>=8.2` |
+| State  | Version | Branch   | PHPStan | Dead Code Detector | PHP     |
+|--------|---------|----------|---------|--------------------|---------|
+| dev    | `^0.2`  | `master` | 2.1+    | 1.5+               | `>=8.2` |
+| stable | `^0.1`  | `master` | 2.1+    | 1.5+               | `>=8.2` |
 
 ## Installation
 
